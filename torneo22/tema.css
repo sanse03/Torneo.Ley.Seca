@@ -226,3 +226,6 @@ table.st td,table.st th{padding:10px 6px;}
 .bracket .pfoot .mini,.bracket .pfoot .lockbtn{min-height:36px;min-width:38px;font-size:13px;}
 .bracket .pfoot .livebtn{min-height:36px;font-size:11px;}
 @media(max-width:520px){.pfoot .acts{gap:4px;}.pfoot .mini,.pfoot .lockbtn{min-width:36px;min-height:38px;font-size:13px;}.pfoot .livebtn{min-height:38px;}}
+
+.fbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;min-height:34px;cursor:pointer;white-space:nowrap;flex:none;}
+.fbtn.on{background:var(--ink);color:#fff;border-color:var(--ink);}

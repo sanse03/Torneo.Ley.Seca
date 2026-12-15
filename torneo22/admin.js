@@ -148,7 +148,8 @@ document.addEventListener("change", e => {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if(!b) return;
   const act = b.dataset.act, id = b.dataset.id, card = b.closest(".pcard");
-  if(act === "filtro"){ UI.filtro = b.dataset.f; renderAll(); }
+  if(act === "filtro"){ UI.filtro = b.dataset.f; UI.filtrosAbiertos = false; renderAll(); }
+  else if(act === "toggle-filtros"){ UI.filtrosAbiertos = !UI.filtrosAbiertos; renderAll(); }
   else if(act === "editar"){ UI.edit = UI.edit === id ? null : id; renderAll(); }
   else if(act === "cancelar-edit"){ UI.edit = null; renderAll(); }
   else if(act === "guardar-edit"){

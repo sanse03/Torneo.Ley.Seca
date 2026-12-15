@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<base href="/torneo22/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAFAFC">
@@ -60,7 +59,7 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
   TABS.forEach(k => document.getElementById("tab-" + k).classList.toggle("active", k === b.dataset.tab));
 });
-document.addEventListener("click", e => { const b = e.target.closest("[data-act=filtro]"); if(b){ UI.filtro = b.dataset.f; renderAll(); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-act=filtro],[data-act=toggle-filtros]"); if(!b) return; if(b.dataset.act === "filtro"){ UI.filtro = b.dataset.f; UI.filtrosAbiertos = false; } else UI.filtrosAbiertos = !UI.filtrosAbiertos; renderAll(); });
 </script>
 </body>
 </html>

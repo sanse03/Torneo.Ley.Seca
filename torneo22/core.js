@@ -348,7 +348,7 @@ function estadoPareja(id){
 /* =========================================================================
    VISTAS (HTML)
    ========================================================================= */
-const UI = { edit:null, draft:{}, filtro:"todos", mode:"pub" };
+const UI = { edit:null, draft:{}, filtro:"todos", filtrosAbiertos:false, mode:"pub" };
 const FASE_CLS = { grupo:"", previa:"k", cuartos:"k", semi:"k", final:"k" };
 
 function phTxt(m, lado){ const p = KO_PH[m.id]; return p ? p[lado] : "Por definir"; }
@@ -405,11 +405,11 @@ function vFixture(){
   if(!total) return `<div class="block"><p class="status">El sorteo aún no se ha realizado.</p></div>`;
   const confl = conflictos();
   const chips = [["todos","Todos"],["pend","Pendientes"],["vivo","En vivo"]].concat(LETRAS.map(g => [g,"Grupo " + g])).concat([["previa","Previa"],["cuartos","Cuartos"],["semi","Semis"],["final","Final"]]);
-  let html = `<div class="block"><div style="display:flex;justify-content:space-between"><b>${hechos} de ${total} partidos jugados</b><span class="status" style="margin:0">${Math.round(hechos/total*100)}%</span></div>
+  let html = `<div class="block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${hechos} de ${total}</b> <span class="status" style="margin:0">jugados · ${Math.round(hechos/total*100)}%</span></span><button class="fbtn ${UI.filtro!=="todos"?"on":""}" data-act="toggle-filtros">⚙ Filtros${UI.filtro!=="todos" ? ": " + esc((chips.find(c => c[0]===UI.filtro)||[,""])[1]) : ""}</button></div>
+    ${UI.filtrosAbiertos ? `<div class="chips" style="margin:8px 0 2px">${chips.map(([k,t]) => `<button class="chip ${UI.filtro===k?"sel":""}" data-act="filtro" data-f="${k}">${t}</button>`).join("")}</div>` : ""}
     <div class="progress"><div style="width:${hechos/total*100}%"></div></div></div>`;
   if(UI.mode === "admin" && confl.msgs.length) html += `<div class="block warnbox"><b>⚠ Conflictos de horario (${confl.msgs.length})</b><ul>${confl.msgs.slice(0,12).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
-  html += `<div class="courthead" style="--c:${S.cfg.canchas.length}">${S.cfg.canchas.map(c => `<span>${esc(c.nombre)}</span>`).join("")}</div>
-  <div class="chips" style="margin-bottom:12px">${chips.map(([k,t]) => `<button class="chip ${UI.filtro===k?"sel":""}" data-act="filtro" data-f="${k}">${t}</button>`).join("")}</div>`;
+  html += `<div class="courthead" style="--c:${S.cfg.canchas.length}">${S.cfg.canchas.map(c => `<span>${esc(c.nombre)}</span>`).join("")}</div>`;
   const porHora = {};
   ms.filter(filtroOk).forEach(m => (porHora[m.hora] = porHora[m.hora] || []).push(m));
   const horas = Object.keys(porHora).sort((a,b) => toMin(a)-toMin(b));
