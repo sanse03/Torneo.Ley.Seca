@@ -38,7 +38,7 @@ db.ref(ROOT).on("value", snap => {
   const v = snap.val();
   if(!v || !v.parejas){ if(!seeding) seedTorneo(); return; }
   S = normalizar(v);
-  migrarHebert(v); migrarDescanso(v);
+  migrarHebert(v); migrarDescanso(v); migrarCambio13(v);
   renderSoft();
   reconciliar();
 });
@@ -62,6 +62,24 @@ function migrarDescanso(v){
       if(t) Object.entries(t.partidos).forEach(([k,m]) => { up[`partidos/${k}/hora`] = m.hora; up[`partidos/${k}/cancha`] = m.cancha; up[`partidos/${k}/numero`] = m.numero; });
     }
   }
+  db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
+}
+/* Cambio pedido: el partido #1 y el #3 intercambian horario (valores absolutos, no se repite) */
+function migrarCambio13(v){
+  if(migrando || !v.migraciones || !v.migraciones.descanso1 || v.migraciones.cambio13 || !Object.keys(S.partidos).length) return;
+  const id = n => +Object.keys(S.parejas).find(k => S.parejas[k].nombre.trim() === n);
+  const key = (x,y) => [id(x), id(y)].sort((p,q) => p-q).join("-");
+  const par = m => [m.a, m.b].sort((p,q) => p-q).join("-");
+  const gm = Object.values(S.partidos).filter(m => m.fase === "grupo");
+  const m1 = gm.find(m => par(m) === key("Gemelo / Carretero","Johan / Juan"));
+  const m3 = gm.find(m => par(m) === key("Melo / Melo","Johan / Juan"));
+  if(!m1 || !m3) return;   // si los nombres/grupos no coinciden, no toca nada
+  const up = { "migraciones/cambio13": true };
+  {
+    up[`partidos/${m1.id}/hora`] = "16:00"; up[`partidos/${m1.id}/cancha`] = 0; up[`partidos/${m1.id}/numero`] = 1;
+    up[`partidos/${m3.id}/hora`] = "16:50"; up[`partidos/${m3.id}/cancha`] = 0; up[`partidos/${m3.id}/numero`] = 3;
+  }
+  migrando = true;
   db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
 }
 function migrarHebert(v){
