@@ -424,22 +424,22 @@ function vFixture(){
 }
 function filaTabla(r, extra){
   const est = r.done ? (r.pos <= 2 ? "q" : "") : "";
-  return `<tr class="${est}"><td class="num">${r.pos}</td><td>${esc(nom(r.id))}${r.emp && !r.man ? ` <span class="tiewarn" title="Empate sin resolver">⚠</span>` : ""}${r.man ? ` <span class="tiewarn" title="Orden definido manualmente">✎</span>` : ""}${extra || ""}</td>
-    <td class="num">${r.pj}</td><td class="num">${r.pg}</td><td class="num">${r.pp}</td><td class="num">${r.dg > 0 ? "+" : ""}${r.dg}</td><td class="num">${r.gf}</td><td class="num"><b>${r.pts}</b></td></tr>`;
+  return `<tr class="${est}"><td class="num">${r.pos}</td><td>${esc(nom(r.id))}${extra || ""}</td>
+    <td class="num">${r.pj}</td><td class="num">${r.pg}</td><td class="num">${r.dg > 0 ? "+" : ""}${r.dg}</td><td class="num"><b>${r.pts}</b></td></tr>`;
 }
 function vGrupos(){
   if(!Object.keys(S.grupos).length) return `<div class="block"><p class="status">El sorteo aún no se ha realizado.</p></div>`;
-  let html = `<div class="status" style="margin-bottom:10px">3 puntos por victoria. Desempate: diferencia de games, games a favor y enfrentamiento directo. Pasan los 2 primeros de cada grupo (resaltados cuando el grupo termina).</div><div class="groups">`;
+  let html = `<div class="groups gmin">`;
   LETRAS.forEach(g => {
     const t = tablaGrupo(g), done = grupoTerminado(g), admin = UI.mode === "admin";
     const ms = Object.values(S.partidos).filter(m => m.fase === "grupo" && m.g === g);
     const hechos = ms.filter(isLocked).length;
     const hayEmp = t.some(r => r.emp && !r.man) && done;
-    html += `<div class="block"><div class="gtitle"><span class="gb">${g}</span><b>Grupo ${g}</b><span class="status" style="margin:0 0 0 auto">${hechos}/${ms.length} partidos</span></div>
-      <table class="st"><thead><tr><th></th><th>Pareja</th><th class="num">PJ</th><th class="num">G</th><th class="num">P</th><th class="num">DG</th><th class="num">GF</th><th class="num">Pts</th></tr></thead><tbody>
-      ${t.map((r,i) => filaTabla(r, admin && r.emp ? ` <button class="mini" data-act="ord-up" data-g="${g}" data-id="${r.id}" title="Subir">↑</button><button class="mini" data-act="ord-down" data-g="${g}" data-id="${r.id}" title="Bajar">↓</button>` : "")).join("")}</tbody></table>
-      ${hayEmp ? `<div class="err">⚠ Empate sin resolver con los 3 criterios. ${admin ? "Usa ↑ ↓ para definir el orden." : "El organizador definirá el orden."}</div>` : ""}
-      ${done ? `<div class="status">Clasifican: <b>${esc(nom(t[0].id))}</b> y <b>${esc(nom(t[1].id))}</b></div>` : `<div class="status">Posiciones provisionales.</div>`}</div>`;
+    const flechas = r => admin && hayEmp && r.emp ? `<span class="ord"><button data-act="ord-up" data-g="${g}" data-id="${r.id}" title="Subir">↑</button><button data-act="ord-down" data-g="${g}" data-id="${r.id}" title="Bajar">↓</button></span>` : "";
+    html += `<div class="block"><div class="gtitle"><span class="gb">${g}</span><b>Grupo ${g}</b><span class="status" style="margin:0 0 0 auto">${hechos}/${ms.length}</span></div>
+      <table class="st"><thead><tr><th></th><th></th><th class="num">PJ</th><th class="num">G</th><th class="num">DG</th><th class="num">Pts</th></tr></thead><tbody>
+      ${t.map(r => filaTabla(r, flechas(r))).join("")}</tbody></table>
+      ${hayEmp ? `<div class="err">Empate sin resolver${admin ? ": usa ↑ ↓" : ""}</div>` : ""}</div>`;
   });
   return html + `</div>`;
 }
