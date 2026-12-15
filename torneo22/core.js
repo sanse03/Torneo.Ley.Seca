@@ -111,12 +111,12 @@ function generarPartidosGrupo(grupos){
   LETRAS.forEach(g => { const l = grupos[g]; let k = 1; for(let i=0;i<l.length;i++) for(let j=i+1;j<l.length;j++) ms.push({ id:"g"+g+(k++), g, a:l[i], b:l[j] }); });
   return ms;
 }
-function asignarTurnos(ms, turnos, restr, rng){
+function asignarTurnos(ms, turnos, restr, rng, iters){
   const L = turnos.length, cap = turnos.map(t => t.courts.length), cnt = {};
   ms.forEach(m => { cnt[m.a] = (cnt[m.a]||0)+1; cnt[m.b] = (cnt[m.b]||0)+1; });
   const ok = (m,k) => [m.a,m.b].every(p => { const r = restr[p]; if(!r) return true;
     if(r.tipo==="despues") return turnos[k].t >= toMin(r.hora);
-    if(r.tipo==="ultimo") return k >= L - cnt[p];
+    if(r.tipo==="ultimo") return k >= L - 1 - 2*(cnt[p]-1);
     return true; });
   const opts = ms.map(m => turnos.map((_,k) => k).filter(k => ok(m,k)));
   if(opts.some(o => o.length === 0)) return null;
@@ -138,11 +138,16 @@ function asignarTurnos(ms, turnos, restr, rng){
       return false;
     };
     if(!dfs(0)) continue;
-    // Mejora: minimizar partidos seguidos de una misma pareja (turnos consecutivos).
+    // Mejora: cada pareja debe descansar exactamente 1 partido (jugar en el turno t y volver en t+2).
+    // Penaliza seguidos (descanso 0) y esperas largas (descanso 2 o más).
+    const pen = g => g <= 1 ? 25 : (g === 2 ? 0 : (g === 3 ? 1 : 6 + (g - 4) * 24));
     const costo = a => { const por = {}; ms.forEach((m,i) => { (por[m.a] = por[m.a]||[]).push(a[i]); (por[m.b] = por[m.b]||[]).push(a[i]); });
-      let c = 0; Object.values(por).forEach(l => { l.sort((x,y)=>x-y); for(let i=1;i<l.length;i++) if(l[i]-l[i-1]===1) c++; }); return c; };
-    let cur = costo(asg);
-    for(let it=0; it<6000 && cur>0; it++){
+      let c = 0; Object.values(por).forEach(l => { l.sort((x,y)=>x-y); for(let i=1;i<l.length;i++) c += pen(l[i]-l[i-1]); });
+      Object.keys(restr).forEach(p => { if(restr[p].tipo === "ultimo" && por[p] && Math.max(...por[p]) !== L-1) c += 1000; }); return c; };
+    let cur = costo(asg), best = cur, bestAsg = asg.slice();
+    const ITER = iters || 25000;
+    for(let it=0; it<ITER && best>0; it++){
+      const T = 3 * (1 - it/ITER) + 0.05;
       const i = Math.floor(rng()*ms.length), j = Math.floor(rng()*ms.length);
       if(i===j || asg[i]===asg[j]) continue;
       const ki = asg[i], kj = asg[j];
@@ -151,10 +156,12 @@ function asignarTurnos(ms, turnos, restr, rng){
       if(otrosI.some(x => share(ms[x], ms[i])) || otrosJ.some(x => share(ms[x], ms[j]))) continue;
       asg[i] = kj; asg[j] = ki;
       const n = costo(asg);
-      if(n <= cur){ cur = n; used[ki] = otrosJ.concat([j]); used[kj] = otrosI.concat([i]); }
+      if(n <= cur || rng() < Math.exp((cur - n) / T)){ cur = n; used[ki] = otrosJ.concat([j]); used[kj] = otrosI.concat([i]);
+        if(n < best){ best = n; bestAsg = asg.slice(); } }
       else { asg[i] = ki; asg[j] = kj; }
     }
-    return { asg, costo:cur };
+    if(best >= 1000) continue;
+    return { asg:bestAsg, costo:best };
   }
   return null;
 }
@@ -188,9 +195,9 @@ function construirTorneo(cfg, restr, ids, rng, gruposFijos){
   for(let att=0; att<600 && ok<14; att++){
     const grupos = gruposFijos || sortearGrupos(ids, restr, rng);
     const ms = generarPartidosGrupo(grupos), turnos = crearTurnos(cfg, ms.length, 0);
-    const r = asignarTurnos(ms, turnos, restr, rng);
+    const r = asignarTurnos(ms, turnos, restr, rng, gruposFijos ? 150000 : 25000);
     if(r){ ok++; if(!mejor || r.costo < mejor.costo) mejor = { grupos, ms, turnos, asg:r.asg, costo:r.costo }; }
-    if(gruposFijos && ok >= 4) break;
+    if(gruposFijos && ok >= 8) break;
   }
   if(!mejor) return null;
   const partidos = {}, porTurno = {};
@@ -230,8 +237,9 @@ function conflictos(){
   Object.keys(S.restr).filter(p => S.restr[p].tipo === "ultimo").forEach(p => {
     p = +p; const suyos = grupoMs.filter(m => m.a === p || m.b === p);
     const tiempos = [...new Set(grupoMs.map(m => toMin(m.hora)))].sort((a,b) => a-b);
-    const ultimos = tiempos.slice(-suyos.length);
+    const ultimos = tiempos.slice(-(2*suyos.length - 1));
     suyos.forEach(m => { if(!ultimos.includes(toMin(m.hora))){ msgs.push(`${lbl(m)}: ${nom(p)} debe jugar en los últimos turnos de grupos.`); ids.add(m.id); } });
+    if(suyos.length && !suyos.some(m => toMin(m.hora) === tiempos[tiempos.length-1])){ msgs.push(`${nom(p)} debe jugar su último partido en el último turno de grupos.`); suyos.forEach(m => ids.add(m.id)); }
   });
   return { msgs:[...new Set(msgs)], ids };
 }

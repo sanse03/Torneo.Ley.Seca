@@ -38,12 +38,22 @@ db.ref(ROOT).on("value", snap => {
   const v = snap.val();
   if(!v || !v.parejas){ if(!seeding) seedTorneo(); return; }
   S = normalizar(v);
-  migrarHebert(v);
+  migrarHebert(v); migrarDescanso(v);
   renderSoft();
   reconciliar();
 });
 /* Migración única: restricción de Hebert (pareja 21) después de las 7 PM */
 let migrando = false;
+function migrarDescanso(v){
+  if(migrando || !v.migraciones || !v.migraciones.hebert21 || v.migraciones.descanso1 || !Object.keys(S.partidos).length) return;
+  migrando = true;
+  const up = { "migraciones/descanso1": true };
+  if(!todosPartidos().some(isLocked)){
+    const t = construirTorneo(S.cfg, S.restr, Object.keys(S.parejas).map(Number), Math.random, S.grupos);
+    if(t) Object.entries(t.partidos).forEach(([k,m]) => { up[`partidos/${k}/hora`] = m.hora; up[`partidos/${k}/cancha`] = m.cancha; up[`partidos/${k}/numero`] = m.numero; });
+  }
+  db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
+}
 function migrarHebert(v){
   if(migrando || (v.migraciones && v.migraciones.hebert21) || !S.parejas[21] || !Object.keys(S.partidos).length) return;
   migrando = true;
