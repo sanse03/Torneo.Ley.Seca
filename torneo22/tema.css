@@ -217,3 +217,12 @@ table.st td,table.st th{padding:10px 6px;}
 .bracket .pfoot .acts{gap:6px;}
 .bracket .pfoot .mini,.bracket .pfoot .lockbtn{min-height:40px;min-width:44px;flex:none;}
 .bracket .pcard.editing{position:relative;z-index:3;min-width:300px;}
+
+/* Iconos más pequeños */
+.mini,.lockbtn{min-width:40px;min-height:40px;font-size:14px;padding:4px 8px;border-radius:9px;}
+.lockbtn{min-width:48px;font-size:15px;}
+.livebtn{min-height:40px;font-size:12px;padding:4px 12px;}
+.mini.del{font-size:13px;}
+.bracket .pfoot .mini,.bracket .pfoot .lockbtn{min-height:36px;min-width:38px;font-size:13px;}
+.bracket .pfoot .livebtn{min-height:36px;font-size:11px;}
+@media(max-width:520px){.pfoot .acts{gap:4px;}.pfoot .mini,.pfoot .lockbtn{min-width:36px;min-height:38px;font-size:13px;}.pfoot .livebtn{min-height:38px;}}

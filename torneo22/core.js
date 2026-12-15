@@ -384,6 +384,7 @@ function cardPartido(m, confl){
   if(admin){
     foot = `<div class="pfoot"><div>${listo && !m.locked ? `<button class="livebtn ${m.live ? "on" : ""}" data-act="live" data-id="${m.id}">${m.live ? "● En vivo" : "En vivo"}</button>` : (m.live ? `<span class="livetag">● En vivo</span>` : "")}</div>
       <div class="acts"><button class="mini" data-act="editar" data-id="${m.id}" title="Editar horario o cruce">✏️</button>
+      ${(m.locked || m.sa != null || m.sb != null) ? `<button class="mini del" data-act="borrar-marcador" data-id="${m.id}" title="Borrar marcador">🗑️</button>` : ""}
       ${listo ? `<button class="lockbtn ${m.locked ? "on" : ""}" data-act="${m.locked ? "unlock" : "lock"}" data-id="${m.id}" title="${m.locked ? "Desbloquear para corregir" : "Guardar marcador"}">${m.locked ? "🔒" : "✔"}</button>` : ""}</div></div>`;
   } else if(m.live && !m.locked) foot = `<div class="pfoot"><span class="livetag">● En vivo</span></div>`;
   else if(isLocked(m)) foot = `<div class="pfoot"><span class="fin">Finalizado</span></div>`;

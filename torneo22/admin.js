@@ -95,6 +95,7 @@ function vAjustes(){
     <div class="block"><h2>Sorteo y fixture</h2><p class="status">Sorteo aleatorio de las 22 parejas en 7 grupos (6 de 3 y 1 de 4) respetando las restricciones. ${hechos ? "<b>Ya hay marcadores guardados: desbloquéalos para poder sortear o reprogramar.</b>" : ""}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="sortear" ${hechos?"disabled":""}>Sortear grupos</button><button class="btn alt" data-act="reprogramar" ${hechos?"disabled":""}>Reprogramar fixture</button></div></div>
     <div class="block"><h2>Compartir</h2><p class="status">Link de solo lectura para los jugadores: <b>seguimiento.html</b> (misma carpeta de este admin).</p><button class="btn alt" data-act="imprimir">🖨️ Imprimir / guardar PDF</button></div>
+    <div class="block"><h2>Borrar marcadores</h2><p class="status">Borra todos los marcadores y deja los partidos pendientes. Se conservan grupos y horarios. Pide confirmación dos veces. Para borrar uno solo usa 🗑️ en el partido.</p><button class="btn warn" data-act="borrar-todos">Borrar todos los marcadores</button></div>
     <div class="block"><h2>Reiniciar torneo</h2><p class="status">Borra los marcadores y vuelve a sortear los grupos desde cero. Pide confirmación dos veces.</p><button class="btn warn" data-act="reset">Reiniciar torneo</button></div>`;
 }
 
@@ -150,6 +151,25 @@ document.addEventListener("click", e => {
     const [a,c] = leerMarcador(card);
     if(!marcadorValido(a,c,gamesCfg())){ alert(msgMarcador(gamesCfg())); return; }
     delete UI.draft[id]; db.ref(pr(id) ? ROOT + "/" + pr(id) : ROOT).update({ sa:+a, sb:+c, locked:true, live:false });
+  }
+  else if(act === "borrar-marcador"){
+    const m = S.partidos[id]; if(!m) return;
+    const sig = k => Object.keys(BR_FEED).filter(p => BR_FEED[p].includes(k));
+    const bloqueado = m.fase === "grupo" ? Object.values(S.partidos).some(x => x.fase !== "grupo" && isLocked(x))
+      : (function rec(k){ return sig(k).some(p => (S.partidos[p] && isLocked(S.partidos[p])) || rec(p)); })(id);
+    if(bloqueado){ alert("Ya hay partidos posteriores con marcador guardado. Borra primero los marcadores de las fases siguientes."); return; }
+    const txt = (m.a != null ? nom(m.a) : "—") + " vs " + (m.b != null ? nom(m.b) : "—");
+    if(!confirm("¿Borrar el marcador de " + txt + "?\n\nEl partido volverá a quedar pendiente.")) return;
+    delete UI.draft[id];
+    db.ref(ROOT + "/" + pr(id)).update({ sa:null, sb:null, locked:false, live:false });
+  }
+  else if(act === "borrar-todos"){
+    const ms = todosPartidos().filter(m => m.locked || m.sa != null || m.sb != null);
+    if(!ms.length){ alert("No hay marcadores para borrar."); return; }
+    if(!confirm("¿Borrar " + (ms.length === 1 ? "el marcador guardado" : "los " + ms.length + " marcadores guardados") + "?\n\nSe conservan los grupos y los horarios.")) return;
+    if(!confirm("Confirma de nuevo: se borran todos los marcadores y el campeón registrado. No se puede deshacer.")) return;
+    const up = { resultado:null }; ms.forEach(m => { const p = pr(m.id); up[p + "/sa"] = null; up[p + "/sb"] = null; up[p + "/locked"] = false; up[p + "/live"] = false; });
+    UI.draft = {}; db.ref(ROOT).update(up);
   }
   else if(act === "unlock"){ db.ref(ROOT + "/" + pr(id)).update({ locked:false }); }
   else if(act === "live"){ db.ref(ROOT + "/" + pr(id)).update({ live:!S.partidos[id].live }); }
