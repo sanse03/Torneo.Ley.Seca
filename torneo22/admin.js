@@ -65,19 +65,19 @@ function reconciliar(){
 }
 
 /* ---------- Render ---------- */
-const TABS = ["fixture","grupos","clasif","elim","parejas","ajustes"];
+const TABS = ["fixture","grupos","clasif","elim","parejas","pagos","ajustes"];
 function renderAll(){
   pending = false;
   const set = (id, h) => { const el = document.getElementById(id); if(el) el.innerHTML = h; };
   set("v-fixture", vFixture()); set("v-grupos", vGrupos()); set("v-clasif", vClasificacion());
-  set("v-elim", vElim()); set("v-parejas", vParejasAdmin()); set("v-ajustes", vAjustes());
+  set("v-elim", vElim()); set("v-parejas", vParejasAdmin()); set("v-pagos", vPagos()); set("v-ajustes", vAjustes());
   const cp = campeones(), b = document.getElementById("banner");
   b.style.display = cp.campeon != null ? "block" : "none";
   if(cp.campeon != null) b.innerHTML = `🏆 Campeona: <b>${esc(nom(cp.campeon))}</b>${cp.sub != null ? ` · 🥈 Subcampeona: <b>${esc(nom(cp.sub))}</b>` : ""}`;
 }
 function renderSoft(){
   const ae = document.activeElement;
-  if(ae && ae.matches && ae.matches("input[data-r],input[data-e],select[data-e],input[data-p],input[data-rh],select[data-rs],input[id^=cfg-],select[id^=cfg-],select[id^=sel-]")){ pending = true; return; }
+  if(ae && ae.matches && ae.matches("input[data-r],input[data-e],select[data-e],input[data-p],input[data-pref],input[data-pvalor],input[data-rh],select[data-rs],input[id^=cfg-],select[id^=cfg-],select[id^=sel-]")){ pending = true; return; }
   renderAll();
 }
 document.addEventListener("focusout", () => { if(pending) setTimeout(() => { if(pending) renderSoft(); }, 700); });
@@ -88,6 +88,33 @@ function showTab(t){
 }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
+/* ---------- Pagos: una fila por jugador ---------- */
+const money = n => "$" + Math.round(n).toLocaleString("es-CO");
+function jugadores(){
+  const out = [];
+  Object.values(S.parejas).sort((x,y) => x.id-y.id).forEach(p => {
+    const ns = p.nombre.split("/").map(s => s.trim()).filter(Boolean); if(ns.length < 2) ns.push("Jugador 2");
+    ns.slice(0,2).forEach((n,i) => { const l = i ? "B" : "A", k = "j" + p.id + l.toLowerCase(); const d = S.pagos[k] || {};
+      out.push({ k, nombre:n, pareja:p.id, cod:"P" + pad2(p.id) + "-" + l, pago:!!d.pago, ref:d.ref || "" }); });
+  });
+  return out;
+}
+function vPagos(){
+  const js = jugadores(); if(!js.length) return `<div class="block"><p class="status">Sin parejas.</p></div>`;
+  const pagaron = js.filter(j => j.pago).length, v = S.pagosValor, f = UI.pfiltro || "todos";
+  const lista = js.filter(j => f === "todos" || (f === "pagaron" ? j.pago : !j.pago));
+  const seg = [["todos","Todos",js.length],["pend","Pendientes",js.length-pagaron],["pagaron","Pagaron",pagaron]];
+  return `<div class="block"><div class="pgsum"><b>Pagaron ${pagaron} de ${js.length}</b>${v ? `<span class="status" style="margin:0">Recaudado ${money(pagaron*v)} · Falta ${money((js.length-pagaron)*v)}</span>` : ""}</div>
+    <div class="progress"><div style="width:${pagaron/js.length*100}%"></div></div>
+    <div class="pgtools"><label class="f" style="margin:0">Valor por jugador<input type="number" inputmode="numeric" min="0" data-pvalor value="${v || ""}" placeholder="$"></label>
+    <input type="search" data-pbusca placeholder="Buscar jugador o referencia" autocomplete="off"></div>
+    <div class="seg">${seg.map(([k,t,n]) => `<button class="${f===k?"on":""}" data-act="pfiltro" data-f="${k}">${t} (${n})</button>`).join("")}</div></div>
+    <div class="block" style="padding:4px 12px"><ul class="pglist">${lista.map(j => `<li class="${j.pago ? "ok" : ""}" data-txt="${esc((j.nombre + " " + j.cod + " " + j.ref + " " + nom(j.pareja)).toLowerCase())}">
+      <button class="pgchk" data-act="pago" data-k="${j.k}" aria-label="${j.pago ? "Marcar como pendiente" : "Marcar como pagó"}">${j.pago ? "✓" : ""}</button>
+      <div class="pgm"><div><b>${esc(j.nombre)}</b> <span class="cod">${j.cod}</span></div><div class="status" style="margin:0">Pareja ${j.pareja} · ${esc(nom(j.pareja))}</div>
+      <input type="text" data-pref="${j.k}" placeholder="Referencia del pago" value="${esc(j.ref)}" autocomplete="off"></div>
+      <span class="pgst ${j.pago ? "ok" : ""}">${j.pago ? "Pagó" : "Pendiente"}</span></li>`).join("") || `<li class="status">Nadie en esta lista.</li>`}</ul></div>`;
+}
 function vParejasAdmin(){
   const ps = Object.values(S.parejas).sort((x,y) => x.id-y.id);
   let h = `<div class="block"><h2>Parejas y restricciones</h2><div class="status" style="margin:-6px 0 8px">Edita los nombres y las restricciones de horario. Tras cambiar restricciones usa <b>Reprogramar fixture</b> en Ajustes.</div><ul class="plist edit">`;
@@ -136,8 +163,15 @@ document.addEventListener("input", e => {
   const el = e.target; if(!el.dataset || !el.dataset.r) return;
   const d = UI.draft[el.dataset.id] = UI.draft[el.dataset.id] || {}; d[el.dataset.r] = el.value;
 });
+document.addEventListener("input", e => {
+  if(!e.target.matches || !e.target.matches("[data-pbusca]")) return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".pglist li[data-txt]").forEach(li => { li.style.display = !q || li.dataset.txt.includes(q) ? "" : "none"; });
+});
 document.addEventListener("change", e => {
   const el = e.target, d = el.dataset || {};
+  if(d.pref){ db.ref(ROOT).update({ [`pagos/${d.pref}/ref`]: el.value.trim() }); return; }
+  if(el.matches && el.matches("[data-pvalor]")){ db.ref(ROOT).update({ pagosValor: Math.max(0, +el.value || 0) }); return; }
   if(d.p === "nombre"){ const v = el.value.trim(); if(v) db.ref(ROOT).update({ [`parejas/p${d.id}/nombre`]: v }); return; }
   if(d.rs !== undefined || d.rh !== undefined){
     const id = +d.id, li = el.closest("li"), tipo = li.querySelector("[data-rs]").value, h = li.querySelector("[data-rh]");
@@ -150,6 +184,8 @@ document.addEventListener("click", e => {
   const act = b.dataset.act, id = b.dataset.id, card = b.closest(".pcard");
   if(act === "filtro"){ UI.filtro = b.dataset.f; UI.filtrosAbiertos = false; renderAll(); }
   else if(act === "toggle-filtros"){ UI.filtrosAbiertos = !UI.filtrosAbiertos; renderAll(); }
+  else if(act === "pago"){ const k = b.dataset.k, d = S.pagos[k] || {}; db.ref(ROOT).update({ [`pagos/${k}/pago`]: !d.pago }); }
+  else if(act === "pfiltro"){ UI.pfiltro = b.dataset.f; renderAll(); }
   else if(act === "editar"){ UI.edit = UI.edit === id ? null : id; renderAll(); }
   else if(act === "cancelar-edit"){ UI.edit = null; renderAll(); }
   else if(act === "guardar-edit"){

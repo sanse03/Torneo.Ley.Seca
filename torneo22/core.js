@@ -66,7 +66,7 @@ function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let
 let S = { parejas:{}, grupos:{}, restr:{}, cfg:CFG_INICIAL, partidos:{}, orden:{}, resultado:{} };
 function normalizar(v){
   v = v || {};
-  const out = { parejas:{}, grupos:{}, restr:{}, cfg:Object.assign({}, CFG_INICIAL, v.config || {}), partidos:{}, orden:{}, resultado:v.resultado || {} };
+  const out = { parejas:{}, grupos:{}, restr:{}, cfg:Object.assign({}, CFG_INICIAL, v.config || {}), partidos:{}, orden:{}, resultado:v.resultado || {}, pagos:v.pagos || {}, pagosValor:+v.pagosValor || 0 };
   out.cfg.canchas = arr(out.cfg.canchas).length ? arr(out.cfg.canchas) : CFG_INICIAL.canchas;
   Object.values(v.parejas || {}).forEach(p => { if(p && p.id != null) out.parejas[p.id] = { id:+p.id, nombre:p.nombre || ("Pareja " + p.id) }; });
   Object.entries(v.grupos || {}).forEach(([g,l]) => out.grupos[g] = arr(l).map(Number));
