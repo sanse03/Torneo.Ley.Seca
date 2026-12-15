@@ -297,26 +297,49 @@ function rankingNorm(pos){
     const n = list[i+1], p = list[i-1]; const eq = o => o && e(o.ppj,r.ppj) && e(o.dgpj,r.dgpj) && e(o.gfpj,r.gfpj); r.emp = eq(n) || eq(p); });
   return list;
 }
-function emparejarPrevia(sembrados){
-  // sembrados: 12 parejas ordenadas por siembra. Siembra i juega contra 13-i, evitando mismo grupo.
+// Arma la ronda previa. Siembra i contra 13-i, pero:
+//  1) nunca dos parejas del mismo grupo en un partido de la previa;
+//  2) el 1° y el 2° de un mismo grupo quedan en mitades opuestas del cuadro (solo pueden verse en la final).
+// Mitad de arriba: Mejor 1° #1 + previas 6, 1 y 4. Mitad de abajo: Mejor 1° #2 + previas 5, 2 y 3.
+const MITAD_ARRIBA = [true, false, false, true, false, true];   // pv1..pv6
+let _cachePrevia = { k:null, v:null };
+function emparejarPrevia(sembrados, directos){
+  const key = sembrados.map(x => x.id).join(",") + "|" + (directos || []).map(x => x.id).join(",");
+  if(_cachePrevia.k === key) return _cachePrevia.v;
   const top = sembrados.slice(0,6), pool = sembrados.slice(6);
-  let mejor = null, mejorConf = null;
-  const perm = (a, k=0, cur=[]) => { if(k === a.length){ eval_(cur.slice()); return; } for(let i=0;i<a.length;i++) if(!cur.includes(i)) perm(a, k+1, cur.concat(i)); };
-  const eval_ = p => { let costo = 0, conf = 0;
-    p.forEach((idx,i) => { costo += Math.abs(idx - (5-i)); if(top[i].g === pool[idx].g) conf++; });
-    const sol = { p, costo, conf };
-    if(conf === 0 && (!mejor || costo < mejor.costo)) mejor = sol;
-    if(!mejorConf || conf < mejorConf.conf || (conf === mejorConf.conf && costo < mejorConf.costo)) mejorConf = sol; };
-  perm(pool);
-  const s = mejor || mejorConf;
-  return top.map((t,i) => [t, pool[s.p[i]]]);
+  const perms = []; (function p(a, cur){ if(cur.length === 6){ perms.push(cur); return; } for(let i=0;i<6;i++) if(!cur.includes(i)) p(a, cur.concat(i)); })(null, []);
+  const dA = perms.map(pa => pa.reduce((c,v,i) => c + Math.abs(v - i), 0));
+  const dB = perms.map(pb => pb.reduce((c,v,i) => c + Math.abs(v - (5-i)), 0));
+  const gArr = directos && directos[0] ? directos[0].g : null, gAb = directos && directos[1] ? directos[1].g : null;
+  let mejor = null;
+  for(let x=0; x<perms.length; x++){
+    const pa = perms[x];
+    for(let y=0; y<perms.length; y++){
+      const pb = perms[y];
+      let costo = dA[x]*3 + dB[y];   // mover a los mejor sembrados pesa más
+      if(mejor && costo >= mejor.costo) continue;
+      const arriba = {}, abajo = {};
+      if(gArr) arriba[gArr] = 1; if(gAb) abajo[gAb] = 1;
+      for(let i=0;i<6;i++){
+        const t = top[pa[i]], o = pool[pb[i]];
+        if(t.g === o.g){ costo += 100000; }
+        const lado = MITAD_ARRIBA[i] ? arriba : abajo;
+        lado[t.g] = (lado[t.g]||0) + 1; lado[o.g] = (lado[o.g]||0) + 1;
+      }
+      Object.values(arriba).concat(Object.values(abajo)).forEach(n => { if(n > 1) costo += 1000; });
+      if(!mejor || costo < mejor.costo) mejor = { pa, pb, costo };
+    }
+  }
+  const v = mejor.pa.map((ia,i) => [top[ia], pool[mejor.pb[i]]]);
+  _cachePrevia = { k:key, v };
+  return v;
 }
 function derivarKO(){
   const d = {}; KO_IDS.forEach(k => d[k] = { a:null, b:null });
   if(gruposTerminados()){
     const f = rankingNorm(0), s = rankingNorm(1);
     const seeds = f.slice(2).concat(s);
-    if(seeds.length === 12){ emparejarPrevia(seeds).forEach(([x,y],i) => { d["pv"+(i+1)] = { a:x.id, b:y.id }; }); }
+    if(seeds.length === 12){ emparejarPrevia(seeds, [f[0], f[1]]).forEach(([x,y],i) => { d["pv"+(i+1)] = { a:x.id, b:y.id }; }); }
     d.q1.a = f[0].id; d.q3.a = f[1].id;
   }
   const w = k => ganador(S.partidos[k]);
