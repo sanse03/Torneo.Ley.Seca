@@ -30,6 +30,7 @@ const RESTR_INICIALES = {
   6:  { tipo:"despues", hora:"18:00" },   // Aldana
   15: { tipo:"despues", hora:"18:00" },   // Sofía
   16: { tipo:"ultimo" },                  // Duarte
+  21: { tipo:"despues", hora:"19:00" },   // Hebert
   22: { tipo:"despues", hora:"19:00" }    // Haleks
 };
 const CFG_INICIAL = {
