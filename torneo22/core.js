@@ -445,17 +445,19 @@ function vGrupos(){
 }
 function tablaRank(list, directos, titulo, sub){
   if(!list.length) return "";
-  return `<div class="block"><h2>${titulo}</h2>${sub ? `<div class="status" style="margin:-6px 0 10px">${sub}</div>` : ""}<div style="overflow-x:auto"><table class="st"><thead><tr><th></th><th>Pareja</th><th>Grupo</th><th class="num">PJ</th><th class="num">Pts/PJ</th><th class="num">DG/PJ</th><th class="num">GF/PJ</th><th></th></tr></thead><tbody>
-  ${list.map(r => `<tr class="${directos && r.rk <= directos ? "star" : ""}"><td class="num">${r.rk}</td><td>${esc(nom(r.id))}${r.emp ? ` <span class="tiewarn" title="Empate técnico">⚠</span>` : ""}</td><td class="num">${r.g}</td><td class="num">${r.pj}</td>
-  <td class="num">${r.ppj.toFixed(2)}</td><td class="num">${(r.dgpj>0?"+":"")+r.dgpj.toFixed(2)}</td><td class="num">${r.gfpj.toFixed(2)}</td>
-  <td>${directos && r.rk <= directos ? (list.every(x => x.done) ? `<span class="pill ok">⭐ Pase directo</span>` : `<span class="pill">⭐ Provisional</span>`) : ""}</td></tr>`).join("")}</tbody></table></div></div>`;
+  const listos = list.every(x => x.done);
+  return `<div class="block"><h2 style="margin-bottom:2px">${titulo}</h2>${sub ? `<div class="status" style="margin:0 0 6px">${sub}</div>` : ""}<ul class="rklist">
+  ${list.map(r => { const dir = directos && r.rk <= directos;
+    return `<li class="rk ${dir ? "star" : ""}"><span class="rn">${r.rk}</span><div class="rm">
+      <div class="rtop"><b class="rname">${esc(nom(r.id))}</b>${r.emp && r.done ? `<span class="tiewarn" title="Empate técnico">⚠</span>` : ""}<span class="rg">Grupo ${r.g}</span>${dir ? `<span class="pill ${listos ? "ok" : ""}">⭐ ${listos ? "Directo" : "Provisional"}</span>` : ""}</div>
+      <div class="rstats"><span><b>${r.pj}</b> PJ</span><span><b>${r.ppj.toFixed(2)}</b> Pts/PJ</span><span><b>${(r.dgpj>0?"+":"")+r.dgpj.toFixed(2)}</b> DG/PJ</span><span><b>${r.gfpj.toFixed(2)}</b> GF/PJ</span></div></div></li>`; }).join("")}</ul></div>`;
 }
 function vClasificacion(){
   if(!Object.keys(S.grupos).length) return `<div class="block"><p class="status">El sorteo aún no se ha realizado.</p></div>`;
   const f = rankingNorm(0), s = rankingNorm(1), todos = gruposTerminados();
-  let html = `<div class="block"><b>Cómo se compara</b><div class="status">Como el Grupo G tiene un partido más, los 1° de grupo se comparan con estadísticas por partido jugado: puntos por partido, diferencia de games por partido y games a favor por partido. Los dos mejores pasan directo a cuartos de final.${todos ? "" : " Hasta que terminen todos los grupos, la tabla es provisional."}</div></div>`;
-  html += tablaRank(f, 2, "Primeros de grupo", "Los 2 mejores clasifican directo a cuartos.");
-  html += tablaRank(s, 0, "Segundos de grupo", "Juegan la ronda previa junto con los otros 5 primeros.");
+  let html = `<div class="block" style="padding:10px 14px"><details><summary><b>¿Cómo se compara?</b>${todos ? "" : ` <span class="status" style="margin:0">· provisional</span>`}</summary><div class="status" style="margin-top:6px">Como el Grupo G tiene un partido más, los 1° se comparan por partido jugado: puntos, diferencia de games y games a favor. Los 2 mejores pasan directo a cuartos.${todos ? "" : " La tabla es provisional hasta que terminen todos los grupos."}</div></details></div>`;
+  html += tablaRank(f, 2, "Primeros de grupo", "Los 2 mejores van directo a cuartos.");
+  html += tablaRank(s, 0, "Segundos de grupo", "Juegan la ronda previa.");
   if(todos){ const seeds = f.slice(2).concat(s);
     html += `<div class="block"><h2>Ronda previa (12 parejas)</h2><div class="status" style="margin:-6px 0 8px">Siembra: primeros de grupo (3° a 7° mejor) y luego los segundos. 1 vs 12, 2 vs 11… evitando cruces del mismo grupo.</div><ol class="seedlist">${seeds.map(r => `<li>${esc(nom(r.id))} <span class="status">· ${r.pos}° Grupo ${r.g}</span></li>`).join("")}</ol></div>`; }
   return html;
