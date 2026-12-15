@@ -44,13 +44,23 @@ db.ref(ROOT).on("value", snap => {
 });
 /* Migración única: restricción de Hebert (pareja 21) después de las 7 PM */
 let migrando = false;
+const HORARIO_FIJO = {"g":{"9-19":["16:00",0,1,"B"],"4-7":["16:25",0,2,"D"],"9-11":["16:50",0,3,"B"],"10-18":["17:15",1,4,"C"],"4-17":["17:15",0,5,"D"],"11-19":["17:40",0,6,"B"],"2-14":["17:40",1,7,"G"],"5-18":["18:05",1,8,"C"],"7-17":["18:05",0,9,"D"],"2-3":["18:30",0,10,"G"],"6-14":["18:30",1,11,"G"],"1-15":["18:55",1,12,"A"],"5-10":["18:55",0,13,"C"],"12-21":["19:20",0,14,"E"],"3-14":["19:20",1,15,"G"],"8-15":["19:45",1,16,"A"],"13-20":["19:45",0,17,"F"],"21-22":["20:10",0,18,"E"],"2-6":["20:10",1,19,"G"],"1-8":["20:35",1,20,"A"],"16-20":["20:35",0,21,"F"],"12-22":["21:00",0,22,"E"],"3-6":["21:00",1,23,"G"],"13-16":["21:25",0,24,"F"]},"ko":{"pv1":["21:50",0,25],"pv2":["21:50",1,26],"pv3":["22:15",0,27],"pv4":["22:15",1,28],"pv5":["22:40",0,29],"pv6":["22:40",1,30],"q1":["23:05",0,31],"q2":["23:05",1,32],"q3":["23:30",0,33],"q4":["23:30",1,34],"s1":["23:55",0,35],"s2":["23:55",1,36],"f":["24:20",0,37]}};
 function migrarDescanso(v){
   if(migrando || !v.migraciones || !v.migraciones.hebert21 || v.migraciones.descanso1 || !Object.keys(S.partidos).length) return;
   migrando = true;
   const up = { "migraciones/descanso1": true };
   if(!todosPartidos().some(isLocked)){
-    const t = construirTorneo(S.cfg, S.restr, Object.keys(S.parejas).map(Number), Math.random, S.grupos);
-    if(t) Object.entries(t.partidos).forEach(([k,m]) => { up[`partidos/${k}/hora`] = m.hora; up[`partidos/${k}/cancha`] = m.cancha; up[`partidos/${k}/numero`] = m.numero; });
+    const ms = Object.values(S.partidos), faltan = [];
+    ms.forEach(m => {
+      const h = m.fase === "grupo" ? HORARIO_FIJO.g[[m.a, m.b].sort((x,y) => x-y).join("-")] : HORARIO_FIJO.ko[m.id];
+      if(!h){ faltan.push(m.id); return; }
+      up[`partidos/${m.id}/hora`] = h[0]; up[`partidos/${m.id}/cancha`] = h[1]; up[`partidos/${m.id}/numero`] = h[2];
+    });
+    if(faltan.length){   // los grupos no coinciden con el horario previsto: se calcula uno nuevo
+      Object.keys(up).forEach(k => { if(k.startsWith("partidos/")) delete up[k]; });
+      const t = construirTorneo(S.cfg, S.restr, Object.keys(S.parejas).map(Number), Math.random, S.grupos);
+      if(t) Object.entries(t.partidos).forEach(([k,m]) => { up[`partidos/${k}/hora`] = m.hora; up[`partidos/${k}/cancha`] = m.cancha; up[`partidos/${k}/numero`] = m.numero; });
+    }
   }
   db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
 }
