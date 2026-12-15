@@ -131,3 +131,44 @@ table.st tr.star td{background:#F4F9D2;font-weight:700;}
 .rsel select,.rsel input{padding:6px 8px;font-size:13px;width:auto;flex:1;min-width:0;}
 .banner{background:var(--ink);color:#fff;border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;font-size:14px;}
 @media print{header nav,.chips,.btn,.mini,.livebtn,.lockbtn,#gate{display:none!important;} header{position:static;} body{background:#fff;} .tab{display:block!important;} .block,.pcard{break-inside:avoid;}}
+
+/* ---- Optimización para iPhone ---- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-font-smoothing:antialiased;}
+button,select,input,a{touch-action:manipulation;}
+/* 16px mínimo en campos: evita el zoom automático de Safari al tocar un input */
+input[type=text],input[type=number],input[type=time],input[type=password],select{font-size:16px;min-height:44px;-webkit-appearance:none;appearance:none;border-radius:10px;}
+select{background-image:linear-gradient(45deg,transparent 50%,#667085 50%),linear-gradient(135deg,#667085 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px;}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+input[type=time]{display:block;min-width:0;}
+/* Zonas táctiles de 44 px */
+nav{-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
+nav::-webkit-scrollbar{display:none;}
+nav button,.chip{min-height:44px;padding:10px 16px;font-size:14px;}
+.btn{min-height:44px;}
+.mini{min-width:44px;min-height:44px;font-size:16px;}
+.livebtn{min-height:44px;padding:8px 16px;font-size:14px;}
+.lockbtn{min-width:56px;min-height:44px;font-size:18px;border-radius:10px;}
+.prow input{width:62px;height:46px;font-size:20px;padding:4px;}
+.prow .sc{font-size:20px;min-width:62px;}
+.prow .team{font-size:15px;line-height:1.25;white-space:normal;overflow:visible;}
+.pfoot{margin-top:8px;gap:8px;}
+.acts{gap:8px;}
+.editor-btns .btn{min-height:44px;padding:10px 16px;font-size:15px;}
+.rsel{flex-wrap:wrap;padding-left:0;margin-top:2px;}
+.rsel select,.rsel input{flex:1 1 150px;font-size:16px;min-height:44px;}
+.plist.edit .n{align-self:center;}
+.plist.edit li{gap:8px 10px;}
+.plist.edit li input[type=text]{min-width:0;}
+/* Zonas seguras (notch y barra inferior) */
+header{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:max(12px,env(safe-area-inset-top));}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px));}
+#gate{padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));}
+table.st td,table.st th{padding:10px 6px;}
+.block{overflow-wrap:anywhere;}
+@media(max-width:520px){
+  h1{font-size:19px;}
+  .groups{grid-template-columns:1fr;}
+  .pcard-top{font-size:12.5px;flex-wrap:wrap;gap:2px 8px;}
+  .turno-h .t{font-size:18px;}
+}
