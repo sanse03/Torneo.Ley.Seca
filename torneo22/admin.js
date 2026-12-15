@@ -38,7 +38,7 @@ db.ref(ROOT).on("value", snap => {
   const v = snap.val();
   if(!v || !v.parejas){ if(!seeding) seedTorneo(); return; }
   S = normalizar(v);
-  migrarHebert(v); migrarDescanso(v); migrarCambio13(v);
+  migrarHebert(v); migrarDescanso(v); migrarCambio13(v); migrarCambio15(v);
   renderSoft();
   reconciliar();
 });
@@ -79,6 +79,22 @@ function migrarCambio13(v){
     up[`partidos/${m1.id}/hora`] = "16:00"; up[`partidos/${m1.id}/cancha`] = 0; up[`partidos/${m1.id}/numero`] = 1;
     up[`partidos/${m3.id}/hora`] = "16:50"; up[`partidos/${m3.id}/cancha`] = 0; up[`partidos/${m3.id}/numero`] = 3;
   }
+  migrando = true;
+  db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
+}
+/* Cambio pedido: el partido #1 y el partido de las 5:15 PM del Grupo D intercambian horario (valores absolutos) */
+function migrarCambio15(v){
+  if(migrando || !v.migraciones || !v.migraciones.cambio13 || v.migraciones.cambio15 || !Object.keys(S.partidos).length) return;
+  const id = n => +Object.keys(S.parejas).find(k => S.parejas[k].nombre.trim() === n);
+  const par = m => [m.a, m.b].sort((p,q) => p-q).join("-");
+  const key = (x,y) => [id(x), id(y)].sort((p,q) => p-q).join("-");
+  const gm = Object.values(S.partidos).filter(m => m.fase === "grupo");
+  const mD = gm.find(m => par(m) === key("Sebas A. / Johan","Ricardo L. / Simón"));
+  const mB = gm.find(m => par(m) === key("Gemelo / Carretero","Johan / Juan"));
+  if(!mD || !mB) return;
+  const up = { "migraciones/cambio15": true };
+  up[`partidos/${mD.id}/hora`] = "16:00"; up[`partidos/${mD.id}/cancha`] = 0; up[`partidos/${mD.id}/numero`] = 1;
+  up[`partidos/${mB.id}/hora`] = "17:15"; up[`partidos/${mB.id}/cancha`] = 0; up[`partidos/${mB.id}/numero`] = 5;
   migrando = true;
   db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
 }
