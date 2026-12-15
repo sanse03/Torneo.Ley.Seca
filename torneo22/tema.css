@@ -195,3 +195,25 @@ table.st td,table.st th{padding:10px 6px;}
   .pcard.empty{min-height:60px;padding:6px;text-align:center;}
   .pcard.empty .status{font-size:11px;margin:0;}
 }
+
+/* Bracket de eliminatoria */
+.bracket-block{padding:12px 10px;}
+.bracket-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px;}
+.bracket{align-items:stretch;min-width:0;display:grid;grid-template-columns:232px 26px 232px 26px 232px 26px 232px;grid-template-rows:auto repeat(12,112px);width:max-content;}
+.bh{font-family:'Space Grotesk';font-weight:700;font-size:13px;text-align:center;color:#fff;background:var(--ink);border-radius:8px;padding:6px 4px;margin-bottom:8px;align-self:start;}
+.bcell{display:flex;align-items:center;padding:3px 0;min-width:0;}
+.bcell .pcard{width:100%;padding:6px 8px;}
+.bconn{position:relative;}
+.bconn i{position:absolute;display:block;}
+.bconn i.hl{border-top:2px solid #C4CAD6;height:0;}
+.bconn i.vl{left:50%;border-left:2px solid #C4CAD6;width:0;margin-left:-1px;}
+.bracket .pcard-top > span:last-child{display:inline!important;}
+.bracket .pcard-top{flex-wrap:wrap;margin-bottom:2px;}
+.bracket .prow{padding:1px 0;}
+.bracket .prow input{height:38px;width:48px;font-size:18px;}
+.bracket .prow .team{font-size:13px;line-height:1.2;}
+.bracket .pfoot{flex-direction:row!important;align-items:center;margin-top:4px;gap:6px;}
+.bracket .pfoot .livebtn{width:auto;min-height:40px;padding:4px 10px;font-size:12px;}
+.bracket .pfoot .acts{gap:6px;}
+.bracket .pfoot .mini,.bracket .pfoot .lockbtn{min-height:40px;min-width:44px;flex:none;}
+.bracket .pcard.editing{position:relative;z-index:3;min-width:300px;}

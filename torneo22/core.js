@@ -458,16 +458,38 @@ function vClasificacion(){
     html += `<div class="block"><h2>Ronda previa (12 parejas)</h2><div class="status" style="margin:-6px 0 8px">Siembra: primeros de grupo (3° a 7° mejor) y luego los segundos. 1 vs 12, 2 vs 11… evitando cruces del mismo grupo.</div><ol class="seedlist">${seeds.map(r => `<li>${esc(nom(r.id))} <span class="status">· ${r.pos}° Grupo ${r.g}</span></li>`).join("")}</ol></div>`; }
   return html;
 }
+
+/* Bracket: filas [inicio,fin) en una escala de 12 unidades; columnas Previa | Cuartos | Semis | Final */
+const BR_ROWS = {pv6:[0,2],pv1:[2,4],pv4:[4,6],pv5:[6,8],pv2:[8,10],pv3:[10,12],q1:[0,2],q2:[2,6],q3:[6,8],q4:[8,12],s1:[0,6],s2:[6,12],f:[0,12]};
+const BR_COL = {pv:1,q:3,s:5,f:7};
+const BR_FEED = {q1:["pv6"],q2:["pv1","pv4"],q3:["pv5"],q4:["pv2","pv3"],s1:["q1","q2"],s2:["q3","q4"],f:["s1","s2"]};
+function bracketKO(confl){
+  const col = k => BR_COL[k.replace(/\d+$/,"")];
+  const titulos = [["Ronda previa",1],["Cuartos",3],["Semifinales",5],["Final",7]];
+  let h = `<div class="block bracket-block"><div class="status" style="margin:0 0 8px">Desliza hacia los lados para ver todo el cuadro →</div><div class="bracket-wrap"><div class="bracket">`;
+  titulos.forEach(([t,c]) => h += `<div class="bh" style="grid-column:${c};grid-row:1">${t}</div>`);
+  Object.keys(BR_ROWS).forEach(k => {
+    const m = S.partidos[k]; if(!m) return;
+    const [r0,r1] = BR_ROWS[k];
+    h += `<div class="bcell" style="grid-column:${col(k)};grid-row:${r0+2}/${r1+2}">${cardPartido(m, confl)}</div>`;
+  });
+  Object.keys(BR_FEED).forEach(k => {
+    const [r0,r1] = BR_ROWS[k], H = r1 - r0, pc = (((r0+r1)/2) - r0) / H * 100;
+    const fs = BR_FEED[k].map(f => { const [a,b] = BR_ROWS[f]; return (((a+b)/2) - r0) / H * 100; });
+    const all = fs.concat([pc]), top = Math.min(...all), bot = Math.max(...all);
+    h += `<div class="bconn" style="grid-column:${col(k)-1};grid-row:${r0+2}/${r1+2}">
+      ${fs.map(y => `<i class="hl" style="top:${y}%;left:0;width:50%"></i>`).join("")}
+      <i class="vl" style="top:${top}%;height:${bot-top}%"></i><i class="hl" style="top:${pc}%;left:50%;width:50%"></i></div>`;
+  });
+  return h + `</div></div></div>`;
+}
 function vElim(){
   if(!Object.keys(S.partidos).length) return `<div class="block"><p class="status">El sorteo aún no se ha realizado.</p></div>`;
   const cp = campeones(), confl = conflictos();
   let html = "";
   if(cp.campeon != null) html += `<div class="crown"><div class="big">🏆</div><div><div class="status" style="color:#cfd6ee;margin:0">Campeona</div><div class="who">${esc(nom(cp.campeon))}</div>${cp.sub != null ? `<div style="color:#cfd6ee;font-size:14px;margin-top:2px">🥈 Subcampeona: <b>${esc(nom(cp.sub))}</b></div>` : ""}</div></div>`;
   if(!gruposTerminados()) html += `<div class="block"><p class="status" style="margin:0">La eliminatoria se arma sola cuando terminan los 24 partidos de grupos. Los cruces se actualizan con cada resultado.</p></div>`;
-  FASES.forEach(([key, titulo, ids]) => {
-    const lista = ids.map(k => S.partidos[k]).filter(Boolean).sort((x,y) => toMin(x.hora)-toMin(y.hora) || x.cancha-y.cancha);
-    html += `<div class="block"><h2>${titulo}</h2><div class="courts" style="--c:2;gap:10px">${lista.map(m => cardPartido(m, confl)).join("")}</div></div>`;
-  });
+  html += bracketKO(confl);
   if(UI.mode === "admin"){
     const opts = sel => `<option value="">— sin definir —</option>` + Object.values(S.parejas).sort((x,y)=>x.id-y.id).map(p => `<option value="${p.id}" ${sel===p.id?"selected":""}>${p.id}. ${esc(p.nombre)}</option>`).join("");
     html += `<div class="block"><h2>Registrar campeón y subcampeón</h2><div class="status" style="margin:-6px 0 8px">Se llenan solos con el resultado de la final. Úsalo solo si necesitas registrarlos a mano.</div>
