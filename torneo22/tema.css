@@ -172,3 +172,26 @@ table.st td,table.st th{padding:10px 6px;}
   .pcard-top{font-size:12.5px;flex-wrap:wrap;gap:2px 8px;}
   .turno-h .t{font-size:18px;}
 }
+
+/* Móvil: las 2 canchas en paralelo */
+.courthead{display:none;}
+@media(max-width:520px){
+  .courthead{display:grid;grid-template-columns:repeat(var(--c,2),minmax(0,1fr));gap:6px;margin:0 0 8px;}
+  .courthead span{background:var(--ink);color:#fff;border-radius:8px;text-align:center;font-weight:700;font-size:13px;padding:6px 2px;}
+  .courts{grid-template-columns:repeat(var(--c,2),minmax(0,1fr))!important;gap:6px;}
+  .pcard{padding:8px 7px;}
+  .pcard.editing{grid-column:1/-1;}
+  .pcard-top{font-size:11.5px;margin-bottom:4px;}
+  .pcard-top > span:last-child{display:none;}
+  .pcard.editing .pcard-top > span:last-child{display:inline;}
+  .prow{gap:4px;padding:3px 0;align-items:center;}
+  .prow .team{font-size:13px;line-height:1.2;overflow-wrap:anywhere;}
+  .prow input{width:48px;height:44px;font-size:19px;padding:2px;}
+  .prow .sc{min-width:34px;font-size:19px;text-align:center;}
+  .pfoot{flex-direction:column;align-items:stretch;gap:6px;margin-top:6px;}
+  .pfoot .livebtn{width:100%;padding:6px 4px;font-size:13px;}
+  .pfoot .acts{justify-content:space-between;gap:6px;}
+  .pfoot .mini,.pfoot .lockbtn{flex:1;min-width:44px;}
+  .pcard.empty{min-height:60px;padding:6px;text-align:center;}
+  .pcard.empty .status{font-size:11px;margin:0;}
+}

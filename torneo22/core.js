@@ -386,7 +386,7 @@ function cardPartido(m, confl){
       ${listo ? `<button class="lockbtn ${m.locked ? "on" : ""}" data-act="${m.locked ? "unlock" : "lock"}" data-id="${m.id}" title="${m.locked ? "Desbloquear para corregir" : "Guardar marcador"}">${m.locked ? "🔒" : "✔"}</button>` : ""}</div></div>`;
   } else if(m.live && !m.locked) foot = `<div class="pfoot"><span class="livetag">● En vivo</span></div>`;
   else if(isLocked(m)) foot = `<div class="pfoot"><span class="fin">Finalizado</span></div>`;
-  return `<div class="pcard ${m.live && !m.locked ? "live" : ""} ${isLocked(m) ? "done" : ""} ${warn ? "warn" : ""}">
+  return `<div class="pcard ${admin && UI.edit === m.id ? "editing" : ""} ${m.live && !m.locked ? "live" : ""} ${isLocked(m) ? "done" : ""} ${warn ? "warn" : ""}">
     <div class="pcard-top"><span><b class="gtag ${FASE_CLS[m.fase]}">${esc(etiqueta)}</b> #${m.numero}</span><span>${horaTxt(m.hora)} · ${esc(canchaNom(m.cancha))}</span></div>
     ${filaEquipo(m, m.a, 0)}${filaEquipo(m, m.b, 1)}${foot}
     ${admin && UI.edit === m.id ? editorPartido(m) : ""}</div>`;
@@ -406,7 +406,8 @@ function vFixture(){
   let html = `<div class="block"><div style="display:flex;justify-content:space-between"><b>${hechos} de ${total} partidos jugados</b><span class="status" style="margin:0">${Math.round(hechos/total*100)}%</span></div>
     <div class="progress"><div style="width:${hechos/total*100}%"></div></div></div>`;
   if(UI.mode === "admin" && confl.msgs.length) html += `<div class="block warnbox"><b>⚠ Conflictos de horario (${confl.msgs.length})</b><ul>${confl.msgs.slice(0,12).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
-  html += `<div class="chips" style="margin-bottom:12px">${chips.map(([k,t]) => `<button class="chip ${UI.filtro===k?"sel":""}" data-act="filtro" data-f="${k}">${t}</button>`).join("")}</div>`;
+  html += `<div class="courthead" style="--c:${S.cfg.canchas.length}">${S.cfg.canchas.map(c => `<span>${esc(c.nombre)}</span>`).join("")}</div>
+  <div class="chips" style="margin-bottom:12px">${chips.map(([k,t]) => `<button class="chip ${UI.filtro===k?"sel":""}" data-act="filtro" data-f="${k}">${t}</button>`).join("")}</div>`;
   const porHora = {};
   ms.filter(filtroOk).forEach(m => (porHora[m.hora] = porHora[m.hora] || []).push(m));
   const horas = Object.keys(porHora).sort((a,b) => toMin(a)-toMin(b));
