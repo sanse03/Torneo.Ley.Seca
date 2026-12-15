@@ -1,0 +1,197 @@
+/* =========================================================================
+   Administrador · Torneo de 22 parejas
+   ========================================================================= */
+const CLAVE_ADMIN = "elclub22";   // cámbiala aquí si quieres otra clave
+UI.mode = "admin";
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.database();
+let TAB = "fixture", seeding = false, pending = false, reconc = false, primera = true;
+
+/* ---------- Acceso ---------- */
+function abrirGate(){
+  const g = document.getElementById("gate");
+  let ok = false; try { ok = localStorage.getItem("torneo22-admin") === CLAVE_ADMIN; } catch(e){}
+  g.style.display = ok ? "none" : "flex";
+  document.getElementById("gate-btn").onclick = () => {
+    const v = document.getElementById("gate-pw").value;
+    if(v === CLAVE_ADMIN){ try { localStorage.setItem("torneo22-admin", v); } catch(e){} g.style.display = "none"; }
+    else document.getElementById("gate-err").textContent = "Clave incorrecta.";
+  };
+  document.getElementById("gate-pw").onkeydown = e => { if(e.key === "Enter") document.getElementById("gate-btn").click(); };
+}
+abrirGate();
+
+/* ---------- Datos ---------- */
+const gamesCfg = () => S.cfg.games == null ? 0 : +S.cfg.games;
+function seedTorneo(){
+  if(seeding) return; seeding = true;
+  const parejas = {}; NOMBRES_INICIALES.forEach((n,i) => parejas["p" + (i+1)] = { id:i+1, nombre:n });
+  const restr = {}; Object.entries(RESTR_INICIALES).forEach(([id,r]) => restr["p" + id] = Object.assign({ pareja:+id }, r));
+  const ids = NOMBRES_INICIALES.map((_,i) => i+1);
+  const t = construirTorneo(CFG_INICIAL, RESTR_INICIALES, ids, Math.random);
+  const data = { parejas, restr, config:CFG_INICIAL };
+  if(t){ data.grupos = gruposParaFirebase(t.grupos); data.partidos = partidosParaFirebase(t.partidos); }
+  else alert("No se pudo generar un fixture que cumpla las restricciones. Revisa las restricciones en Parejas y vuelve a sortear en Ajustes.");
+  db.ref(ROOT).set(data).then(() => { seeding = false; });
+}
+db.ref(ROOT).on("value", snap => {
+  const v = snap.val();
+  if(!v || !v.parejas){ if(!seeding) seedTorneo(); return; }
+  S = normalizar(v);
+  renderSoft();
+  reconciliar();
+});
+function reconciliar(){
+  if(reconc || !Object.keys(S.partidos).length) return;
+  const up = cambiosKO();
+  if(Object.keys(up).length){ reconc = true; db.ref(ROOT).update(up).then(() => { reconc = false; }, () => { reconc = false; }); }
+}
+
+/* ---------- Render ---------- */
+const TABS = ["fixture","grupos","clasif","elim","parejas","ajustes"];
+function renderAll(){
+  pending = false;
+  const set = (id, h) => { const el = document.getElementById(id); if(el) el.innerHTML = h; };
+  set("v-fixture", vFixture()); set("v-grupos", vGrupos()); set("v-clasif", vClasificacion());
+  set("v-elim", vElim()); set("v-parejas", vParejasAdmin()); set("v-ajustes", vAjustes());
+  const cp = campeones(), b = document.getElementById("banner");
+  b.style.display = cp.campeon != null ? "block" : "none";
+  if(cp.campeon != null) b.innerHTML = `🏆 Campeona: <b>${esc(nom(cp.campeon))}</b>${cp.sub != null ? ` · 🥈 Subcampeona: <b>${esc(nom(cp.sub))}</b>` : ""}`;
+}
+function renderSoft(){
+  const ae = document.activeElement;
+  if(ae && ae.matches && ae.matches("input[data-r],input[data-e],select[data-e],input[data-p],input[data-rh],select[data-rs],input[id^=cfg-],select[id^=cfg-],select[id^=sel-]")){ pending = true; return; }
+  renderAll();
+}
+document.addEventListener("focusout", () => { if(pending) setTimeout(() => { if(pending) renderSoft(); }, 700); });
+function showTab(t){
+  TAB = t;
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x.dataset.tab === t));
+  TABS.forEach(k => document.getElementById("tab-" + k).classList.toggle("active", k === t));
+}
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+function vParejasAdmin(){
+  const ps = Object.values(S.parejas).sort((x,y) => x.id-y.id);
+  let h = `<div class="block"><h2>Parejas y restricciones</h2><div class="status" style="margin:-6px 0 8px">Edita los nombres y las restricciones de horario. Tras cambiar restricciones usa <b>Reprogramar fixture</b> en Ajustes.</div><ul class="plist edit">`;
+  ps.forEach(p => { const g = Object.keys(S.grupos).find(k => S.grupos[k].includes(p.id)); const r = S.restr[p.id] || {};
+    h += `<li><span class="n">${p.id}</span><input type="text" data-p="nombre" data-id="${p.id}" value="${esc(p.nombre)}">${g ? `<span class="gb" title="Grupo ${g}">${g}</span>` : ""}
+      <div class="rsel"><select data-rs="tipo" data-id="${p.id}"><option value="">Sin restricción</option><option value="despues" ${r.tipo==="despues"?"selected":""}>Después de</option><option value="ultimo" ${r.tipo==="ultimo"?"selected":""}>Último turno de grupos</option></select>
+      ${r.tipo === "despues" ? `<input type="time" data-rh="hora" data-id="${p.id}" value="${esc(r.hora || "18:00")}">` : ""}</div></li>`; });
+  return h + `</ul></div>` + vParejas();
+}
+function vAjustes(){
+  const c = S.cfg, cs = c.canchas;
+  const hechos = todosPartidos().some(isLocked);
+  return `<div class="block"><h2>Horario y formato</h2><div class="grid2">
+    <div><label class="f" for="cfg-inicio">Hora de inicio</label><input type="time" id="cfg-inicio" value="${esc(c.inicio)}"></div>
+    <div><label class="f" for="cfg-min">Minutos por partido</label><input type="number" id="cfg-min" min="5" max="90" value="${esc(c.minutos)}"></div>
+    <div><label class="f" for="cfg-c0">Cancha 1</label><input type="text" id="cfg-c0" value="${esc(cs[0].nombre)}"></div>
+    <div><label class="f" for="cfg-d0">Habilitada desde</label><input type="time" id="cfg-d0" value="${esc(cs[0].desde)}"></div>
+    <div><label class="f" for="cfg-c1">Cancha 2</label><input type="text" id="cfg-c1" value="${esc((cs[1]||{}).nombre || "")}"></div>
+    <div><label class="f" for="cfg-d1">Habilitada desde</label><input type="time" id="cfg-d1" value="${esc((cs[1]||{}).desde || "17:00")}"></div>
+    <div><label class="f" for="cfg-games">Marcador</label><select id="cfg-games"><option value="0" ${gamesCfg()===0?"selected":""}>Libre (cualquier marcador, sin empate)</option><option value="6" ${gamesCfg()===6?"selected":""}>1 set a 6 games</option><option value="4" ${gamesCfg()===4?"selected":""}>A 4 games</option></select></div></div>
+    <button class="btn" style="margin-top:12px" data-act="guardar-cfg">Guardar</button><div class="status" id="cfg-status"></div></div>
+    <div class="block"><h2>Sorteo y fixture</h2><p class="status">Sorteo aleatorio de las 22 parejas en 7 grupos (6 de 3 y 1 de 4) respetando las restricciones. ${hechos ? "<b>Ya hay marcadores guardados: desbloquéalos para poder sortear o reprogramar.</b>" : ""}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="sortear" ${hechos?"disabled":""}>Sortear grupos</button><button class="btn alt" data-act="reprogramar" ${hechos?"disabled":""}>Reprogramar fixture</button></div></div>
+    <div class="block"><h2>Compartir</h2><p class="status">Link de solo lectura para los jugadores: <b>seguimiento.html</b> (misma carpeta de este admin).</p><button class="btn alt" data-act="imprimir">🖨️ Imprimir / guardar PDF</button></div>
+    <div class="block"><h2>Reiniciar torneo</h2><p class="status">Borra los marcadores y vuelve a sortear los grupos desde cero. Pide confirmación dos veces.</p><button class="btn warn" data-act="reset">Reiniciar torneo</button></div>`;
+}
+
+/* ---------- Acciones ---------- */
+const pr = id => `partidos/${id}`;
+function leerMarcador(card){ const q = k => card.querySelector(`input[data-r=${k}]`); return [q("sa") && q("sa").value, q("sb") && q("sb").value]; }
+function conNuevosConflictos(cambios){
+  const antes = new Set(conflictos().msgs), guardado = JSON.parse(JSON.stringify(S.partidos));
+  Object.entries(cambios).forEach(([id,c]) => Object.assign(S.partidos[id], c));
+  const despues = conflictos().msgs.filter(x => !antes.has(x)); S.partidos = guardado; return despues;
+}
+function reprogramar(auto){
+  const ids = Object.keys(S.parejas).map(Number);
+  const t = construirTorneo(S.cfg, S.restr, ids, Math.random, S.grupos);
+  if(!t){ alert("No se pudo generar un fixture que cumpla las restricciones con los grupos actuales. Prueba sortear de nuevo o ajusta las restricciones."); return; }
+  const up = {}; Object.entries(t.partidos).forEach(([k,m]) => { up[`partidos/${k}/hora`] = m.hora; up[`partidos/${k}/cancha`] = m.cancha; up[`partidos/${k}/numero`] = m.numero; });
+  db.ref(ROOT).update(up);
+  if(!auto) alert("Fixture reprogramado.");
+}
+document.addEventListener("input", e => {
+  const el = e.target; if(!el.dataset || !el.dataset.r) return;
+  const d = UI.draft[el.dataset.id] = UI.draft[el.dataset.id] || {}; d[el.dataset.r] = el.value;
+});
+document.addEventListener("change", e => {
+  const el = e.target, d = el.dataset || {};
+  if(d.p === "nombre"){ const v = el.value.trim(); if(v) db.ref(ROOT).update({ [`parejas/p${d.id}/nombre`]: v }); return; }
+  if(d.rs !== undefined || d.rh !== undefined){
+    const id = +d.id, li = el.closest("li"), tipo = li.querySelector("[data-rs]").value, h = li.querySelector("[data-rh]");
+    if(!tipo) db.ref(ROOT).update({ [`restr/p${id}`]: null });
+    else { const r = { pareja:id, tipo }; if(tipo === "despues") r.hora = (h && h.value) || "18:00"; db.ref(ROOT).update({ [`restr/p${id}`]: r }); }
+  }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const act = b.dataset.act, id = b.dataset.id, card = b.closest(".pcard");
+  if(act === "filtro"){ UI.filtro = b.dataset.f; renderAll(); }
+  else if(act === "editar"){ UI.edit = UI.edit === id ? null : id; renderAll(); }
+  else if(act === "cancelar-edit"){ UI.edit = null; renderAll(); }
+  else if(act === "guardar-edit"){
+    const m = S.partidos[id], q = k => card.querySelector(`[data-e=${k}]`);
+    const hora = q("hora").value, cancha = +q("cancha").value; if(!hora){ alert("Escribe la hora."); return; }
+    const camb = { [id]: { hora, cancha } }, up = { [`${pr(id)}/hora`]: hora, [`${pr(id)}/cancha`]: cancha };
+    if(m.fase !== "grupo"){
+      ["a","b"].forEach(f => { const v = q(f).value;
+        if(v){ camb[id][f] = +v; up[`${pr(id)}/${f}`] = +v; up[`${pr(id)}/edit/${f}`] = true; }
+        else { up[`${pr(id)}/edit/${f}`] = null; } });
+    }
+    const nuevos = conNuevosConflictos(camb);
+    if(nuevos.length && !confirm("Este cambio genera conflictos:\n\n• " + nuevos.slice(0,6).join("\n• ") + "\n\n¿Guardar de todos modos?")) return;
+    UI.edit = null; db.ref(ROOT).update(up);
+  }
+  else if(act === "lock"){
+    const [a,c] = leerMarcador(card);
+    if(!marcadorValido(a,c,gamesCfg())){ alert(msgMarcador(gamesCfg())); return; }
+    delete UI.draft[id]; db.ref(pr(id) ? ROOT + "/" + pr(id) : ROOT).update({ sa:+a, sb:+c, locked:true, live:false });
+  }
+  else if(act === "unlock"){ db.ref(ROOT + "/" + pr(id)).update({ locked:false }); }
+  else if(act === "live"){ db.ref(ROOT + "/" + pr(id)).update({ live:!S.partidos[id].live }); }
+  else if(act === "ord-up" || act === "ord-down"){
+    const g = b.dataset.g, ids = tablaGrupo(g).map(r => r.id), i = ids.indexOf(+id), j = act === "ord-up" ? i-1 : i+1;
+    if(j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]];
+    db.ref(ROOT).update({ [`orden/${g}`]: ids });
+  }
+  else if(act === "guardar-campeones"){
+    const c = document.getElementById("sel-campeon").value, s = document.getElementById("sel-sub").value;
+    if(c && s && c === s){ alert("El campeón y el subcampeón no pueden ser la misma pareja."); return; }
+    db.ref(ROOT).update({ "resultado/campeon": c ? +c : null, "resultado/subcampeon": s ? +s : null });
+  }
+  else if(act === "limpiar-campeones"){ db.ref(ROOT).update({ resultado:null }); }
+  else if(act === "reset-ko"){
+    if(!confirm("¿Volver todos los cruces de la eliminatoria a automático?")) return;
+    const up = {}; KO_IDS.forEach(k => { up[`${pr(k)}/edit`] = null; }); db.ref(ROOT).update(up);
+  }
+  else if(act === "guardar-cfg"){
+    const v = k => document.getElementById(k).value;
+    const cfg = { inicio:v("cfg-inicio") || "16:00", minutos:Math.max(5, +v("cfg-min") || 20), games:+v("cfg-games"),
+      canchas:[ { nombre:v("cfg-c0").trim() || "Cancha 1", desde:v("cfg-d0") || "16:00" }, { nombre:v("cfg-c1").trim() || "Cancha 2", desde:v("cfg-d1") || "17:00" } ] };
+    const cambioHorario = JSON.stringify([cfg.inicio, cfg.minutos, cfg.canchas]) !== JSON.stringify([S.cfg.inicio, S.cfg.minutos, S.cfg.canchas]);
+    db.ref(ROOT + "/config").set(cfg).then(() => {
+      const st = document.getElementById("cfg-status");
+      if(cambioHorario && !todosPartidos().some(isLocked)){ S.cfg = Object.assign({}, S.cfg, cfg); reprogramar(true); if(st) st.textContent = "Guardado. Fixture reprogramado con el nuevo horario."; }
+      else if(st) st.textContent = cambioHorario ? "Guardado. Hay marcadores guardados: ajusta los horarios a mano con ✏️." : "Guardado.";
+    });
+  }
+  else if(act === "sortear"){
+    if(todosPartidos().some(isLocked)){ alert("Ya hay marcadores guardados: no se puede sortear."); return; }
+    if(!confirm("¿Sortear de nuevo los grupos? Se reemplaza el fixture actual.")) return;
+    const t = construirTorneo(S.cfg, S.restr, Object.keys(S.parejas).map(Number), Math.random);
+    if(!t){ alert("No se pudo cumplir las restricciones. Revisa las restricciones en Parejas."); return; }
+    db.ref(ROOT).update({ grupos:gruposParaFirebase(t.grupos), partidos:partidosParaFirebase(t.partidos), orden:null, resultado:null });
+    showTab("grupos");
+  }
+  else if(act === "reprogramar"){ if(todosPartidos().some(isLocked)){ alert("Ya hay marcadores guardados."); return; } reprogramar(false); }
+  else if(act === "imprimir"){ window.print(); }
+  else if(act === "reset"){
+    if(!confirm("¿Reiniciar el torneo? Se borran todos los marcadores y se sortean los grupos otra vez.")) return;
+    if(!confirm("Confirma de nuevo: esto no se puede deshacer.")) return;
+    seeding = false; db.ref(ROOT).set(null);
+  }
+});

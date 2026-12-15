@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento del torneo · El Club Espinal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<header>
+  <div class="row">
+    <img class="logo" src="logo.png" alt="El Club">
+    <div><h1>Torneo de 22 parejas</h1><div class="sub">El Club Espinal · Seguimiento en vivo</div></div>
+  </div>
+  <nav id="nav">
+    <button data-tab="fixture" class="active">Partidos</button>
+    <button data-tab="grupos">Grupos</button>
+    <button data-tab="clasif">Mejores 1°</button>
+    <button data-tab="elim">Eliminatoria</button>
+    <button data-tab="parejas">Parejas</button>
+  </nav>
+</header>
+<div class="wrap">
+  <div class="banner" id="banner" style="display:none"></div>
+  <section id="tab-fixture" class="tab active"><div id="v-fixture">Cargando…</div></section>
+  <section id="tab-grupos" class="tab"><div id="v-grupos">Cargando…</div></section>
+  <section id="tab-clasif" class="tab"><div id="v-clasif">Cargando…</div></section>
+  <section id="tab-elim" class="tab"><div id="v-elim">Cargando…</div></section>
+  <section id="tab-parejas" class="tab"><div id="v-parejas">Cargando…</div></section>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="core.js"></script>
+<script>
+// Página pública: solo lectura. Escucha Firebase y dibuja; no tiene ningún control de edición.
+UI.mode = "pub";
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.database();
+const TABS = ["fixture","grupos","clasif","elim","parejas"];
+function renderAll(){
+  const set = (id, h) => { document.getElementById(id).innerHTML = h; };
+  set("v-fixture", vFixture()); set("v-grupos", vGrupos()); set("v-clasif", vClasificacion()); set("v-elim", vElim()); set("v-parejas", vParejas());
+  const cp = campeones(), b = document.getElementById("banner");
+  b.style.display = cp.campeon != null ? "block" : "none";
+  if(cp.campeon != null) b.innerHTML = `🏆 Campeona: <b>${esc(nom(cp.campeon))}</b>${cp.sub != null ? ` · 🥈 Subcampeona: <b>${esc(nom(cp.sub))}</b>` : ""}`;
+}
+db.ref(ROOT).on("value", snap => { S = normalizar(snap.val()); renderAll(); });
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
+  TABS.forEach(k => document.getElementById("tab-" + k).classList.toggle("active", k === b.dataset.tab));
+});
+document.addEventListener("click", e => { const b = e.target.closest("[data-act=filtro]"); if(b){ UI.filtro = b.dataset.f; renderAll(); } });
+</script>
+</body>
+</html>
