@@ -38,9 +38,26 @@ db.ref(ROOT).on("value", snap => {
   const v = snap.val();
   if(!v || !v.parejas){ if(!seeding) seedTorneo(); return; }
   S = normalizar(v);
+  migrarHebert(v);
   renderSoft();
   reconciliar();
 });
+/* Migración única: restricción de Hebert (pareja 21) después de las 7 PM */
+let migrando = false;
+function migrarHebert(v){
+  if(migrando || (v.migraciones && v.migraciones.hebert21) || !S.parejas[21] || !Object.keys(S.partidos).length) return;
+  migrando = true;
+  const r = { pareja:21, tipo:"despues", hora:"19:00" };
+  const up = { "migraciones/hebert21": true };
+  if(!S.restr[21]) up["restr/p21"] = r;
+  const restr = Object.assign({}, S.restr); if(!restr[21]) restr[21] = r;
+  const mal = todosPartidos().some(m => (m.a === 21 || m.b === 21) && toMin(m.hora) < 19*60);
+  if(mal && !todosPartidos().some(isLocked)){
+    const t = construirTorneo(S.cfg, restr, Object.keys(S.parejas).map(Number), Math.random, S.grupos);
+    if(t) Object.entries(t.partidos).forEach(([k,m]) => { up[`partidos/${k}/hora`] = m.hora; up[`partidos/${k}/cancha`] = m.cancha; up[`partidos/${k}/numero`] = m.numero; });
+  }
+  db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
+}
 function reconciliar(){
   if(reconc || !Object.keys(S.partidos).length) return;
   const up = cambiosKO();
