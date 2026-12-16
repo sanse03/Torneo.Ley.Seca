@@ -34,9 +34,21 @@ function seedTorneo(){
   else alert("No se pudo generar un fixture que cumpla las restricciones. Revisa las restricciones en Parejas y vuelve a sortear en Ajustes.");
   db.ref(ROOT).set(data).then(() => { seeding = false; });
 }
+/* Versión de la app: si otro celular ya usa una versión más nueva, esta copia deja de escribir
+   y pide recargar. Así nunca corren dos versiones distintas guardando datos a la vez. */
+const APP_VERSION = 2026121601;
+let desactualizada = false;
+function avisoActualizar(){
+  if(document.getElementById("upd")) return;
+  const d = document.createElement("div"); d.id = "upd";
+  d.innerHTML = `<div class="box"><b>Hay una versión nueva de la app</b><p class="status">Recarga para seguir. Esta copia ya no guarda cambios.</p><button class="btn" onclick="location.reload()">Recargar</button></div>`;
+  document.body.appendChild(d);
+}
 db.ref(ROOT).on("value", snap => {
   const v = snap.val();
+  if(v && +v.appVersion > APP_VERSION){ desactualizada = true; avisoActualizar(); return; }
   if(!v || !v.parejas){ if(!seeding) seedTorneo(); return; }
+  if(+v.appVersion !== APP_VERSION) db.ref(ROOT + "/appVersion").transaction(x => (+x || 0) > APP_VERSION ? undefined : APP_VERSION);
   S = normalizar(v);
   migrarHebert(v); migrarDescanso(v); migrarCambio13(v); migrarCambio15(v);
   renderSoft();
@@ -113,7 +125,7 @@ function migrarHebert(v){
   db.ref(ROOT).update(up).then(() => { migrando = false; }, () => { migrando = false; });
 }
 function reconciliar(){
-  if(reconc || !Object.keys(S.partidos).length) return;
+  if(desactualizada || reconc || !Object.keys(S.partidos).length) return;
   const up = cambiosKO();
   if(Object.keys(up).length){ reconc = true; db.ref(ROOT).update(up).then(() => { reconc = false; }, () => { reconc = false; }); }
 }
@@ -224,6 +236,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const el = e.target, d = el.dataset || {};
+  if(desactualizada){ avisoActualizar(); return; }
   if(d.pref){ db.ref(ROOT).update({ [`pagos/${d.pref}/ref`]: el.value.trim() }); return; }
   if(el.matches && el.matches("[data-pvalor]")){ db.ref(ROOT).update({ pagosValor: Math.max(0, +el.value || 0) }); return; }
   if(d.p === "nombre"){ const v = el.value.trim(); if(v) db.ref(ROOT).update({ [`parejas/p${d.id}/nombre`]: v }); return; }
@@ -235,6 +248,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if(!b) return;
+  if(desactualizada){ avisoActualizar(); return; }
   const act = b.dataset.act, id = b.dataset.id, card = b.closest(".pcard");
   if(act === "filtro"){ UI.filtro = b.dataset.f; UI.filtrosAbiertos = false; renderAll(); }
   else if(act === "toggle-filtros"){ UI.filtrosAbiertos = !UI.filtrosAbiertos; renderAll(); }
@@ -322,4 +336,10 @@ document.addEventListener("click", e => {
     if(!confirm("Confirma de nuevo: esto no se puede deshacer.")) return;
     seeding = false; db.ref(ROOT).set(null);
   }
+});
+
+/* Al volver a la pestaña (iPhone la deja dormida), revisa si hay versión nueva publicada */
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState !== "visible") return;
+  db.ref(ROOT + "/appVersion").once("value").then(s => { if(+s.val() > APP_VERSION){ desactualizada = true; avisoActualizar(); } });
 });

@@ -225,6 +225,11 @@ function conflictos(){
     const px = [x.a,x.b].filter(v => v != null);
     if(px.some(p => p === y.a || p === y.b)){ msgs.push(`${lbl(x)} y ${lbl(y)}: una misma pareja juega a la vez.`); ids.add(x.id); ids.add(y.id); }
   }
+  // Una pareja no puede aparecer en dos partidos de la misma ronda de eliminatoria.
+  FASES.forEach(([,nombre,ids]) => { const vistos = {};
+    ids.forEach(k => { const m = S.partidos[k]; if(!m) return; [m.a,m.b].forEach(p => { if(p == null) return;
+      if(vistos[p]){ msgs.push(`${nom(p)} aparece dos veces en ${nombre.toLowerCase()} (${lbl(S.partidos[vistos[p]])} y ${lbl(m)}).`); }
+      else vistos[p] = k; }); }); });
   const grupoMs = ms.filter(m => m.fase === "grupo");
   const lastTimes = {};
   ms.forEach(m => {
@@ -350,7 +355,11 @@ function derivarKO(){
 // Diferencias entre lo derivado y lo guardado (respeta lo editado a mano y los partidos ya jugados).
 function cambiosKO(){
   const d = derivarKO(), up = {};
-  KO_IDS.forEach(k => { const m = S.partidos[k]; if(!m || m.locked) return;
+  // Una vez empieza la eliminatoria (algún partido de previa jugado, en vivo o con marcador),
+  // los cruces de la previa quedan congelados: no se vuelven a calcular solos.
+  const previaIniciada = KO_IDS.filter(k => k.startsWith("pv")).some(k => { const m = S.partidos[k]; return m && (m.locked || m.live || m.sa != null || m.sb != null); });
+  KO_IDS.forEach(k => { const m = S.partidos[k]; if(!m || m.locked || m.live || m.sa != null || m.sb != null) return;
+    if(previaIniciada && k.startsWith("pv")) return;
     ["a","b"].forEach(f => { if(m.edit && m.edit[f]) return; const want = d[k][f] ?? null, have = m[f] ?? null; if(want !== have) up[`partidos/${k}/${f}`] = want; }); });
   return up;
 }
