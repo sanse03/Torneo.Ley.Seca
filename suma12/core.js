@@ -27,10 +27,11 @@ const RESTR_INICIALES = {
   3:  { tipo:"temprano" },                  // JP / Sebastián: primeros turnos, desde las 4:00 PM
   6:  { tipo:"despues", hora:"18:00" },     // Melo / Parodi
   7:  { tipo:"despues", hora:"18:00" },     // Samir / Sanse
-  8:  { tipo:"ultimo" }                     // Sergio M. / Juan M.
+  8:  { tipo:"ultimo" },                    // Sergio M. / Juan M.
+  2:  { tipo:"despues", hora:"19:00" }      // Andrade / Leonardo Andrade
 };
 const CFG_INICIAL = {
-  inicio:"16:00", minutos:25, games:0, holgura:1,
+  inicio:"16:00", minutos:25, games:0, holgura:2.5,
   canchas:[ {nombre:"El Club", desde:"16:00"}, {nombre:"Pijaos", desde:"16:00"} ]
 };
 const PREMIOS = { campeones:"$600.000", finalistas:"$200.000" };
@@ -200,7 +201,7 @@ function construirTorneo(cfg, restr, ids, rng, gruposFijos){
   let mejor = null, ok = 0;
   for(let att=0; att<600 && ok<14; att++){
     const grupos = gruposFijos || sortearGrupos(ids, restr, rng);
-    const ms = generarPartidosGrupo(grupos), turnos = crearTurnos(cfg, ms.length + 2*(+cfg.holgura || 0), 0);
+    const ms = generarPartidosGrupo(grupos), turnos = crearTurnos(cfg, ms.length + Math.round(2*(+cfg.holgura || 0)), 0);
     const r = asignarTurnos(ms, turnos, restr, rng, gruposFijos ? 150000 : 25000);
     if(r){ ok++; if(!mejor || r.costo < mejor.costo) mejor = { grupos, ms, turnos, asg:r.asg, costo:r.costo }; }
     if(gruposFijos && ok >= 8) break;
