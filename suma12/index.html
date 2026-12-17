@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="/suma12/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAFAFC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Torneo El Club">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="logo.png">
+<title>Torneo Suma 12 · Administrador · El Club Espinal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+<div id="gate" style="display:flex">
+  <div class="box">
+    <h2>Administrador</h2>
+    <label class="f" for="gate-pw">Clave</label>
+    <input type="password" id="gate-pw" autocomplete="off" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;">
+    <div class="err" id="gate-err"></div>
+    <button class="btn" id="gate-btn">Entrar</button>
+  </div>
+</div>
+<header>
+  <div class="row">
+    <img class="logo" src="logo.png" alt="El Club">
+    <div><h1>Torneo Suma 12</h1><div class="sub">El Club Espinal · Administrador</div></div>
+  </div>
+  <nav id="nav">
+    <button data-tab="fixture" class="active">Fixture</button>
+    <button data-tab="grupos">Grupos</button>
+    <button data-tab="clasif">Clasificación</button>
+    <button data-tab="elim">Eliminatoria</button>
+    <button data-tab="parejas">Parejas</button>
+    <button data-tab="pagos">Pagos</button>
+    <button data-tab="ajustes">Ajustes</button>
+  </nav>
+</header>
+<div class="wrap">
+  <div class="banner" id="banner" style="display:none"></div>
+  <section id="tab-fixture" class="tab active"><div id="v-fixture">Cargando…</div></section>
+  <section id="tab-grupos" class="tab"><div id="v-grupos">Cargando…</div></section>
+  <section id="tab-clasif" class="tab"><div id="v-clasif">Cargando…</div></section>
+  <section id="tab-elim" class="tab"><div id="v-elim">Cargando…</div></section>
+  <section id="tab-parejas" class="tab"><div id="v-parejas">Cargando…</div></section>
+  <section id="tab-pagos" class="tab"><div id="v-pagos">Cargando…</div></section>
+  <section id="tab-ajustes" class="tab"><div id="v-ajustes">Cargando…</div></section>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="core.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
