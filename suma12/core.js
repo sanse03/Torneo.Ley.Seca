@@ -31,7 +31,7 @@ const RESTR_INICIALES = {
   2:  { tipo:"despues", hora:"19:00" }      // Andrade / Leonardo Andrade
 };
 const CFG_INICIAL = {
-  inicio:"16:00", minutos:25, games:0, holgura:2.5,
+  inicio:"16:00", minutos:25, games:0, holgura:1.5, desfase:[[7,5]],
   canchas:[ {nombre:"El Club", desde:"16:00"}, {nombre:"Pijaos", desde:"16:00"} ]
 };
 const PREMIOS = { campeones:"$600.000", finalistas:"$200.000" };
@@ -93,7 +93,7 @@ function crearTurnos(cfg, nPartidos, desdeTurno){
   const dur = +cfg.minutos || 20, ini = toMin(cfg.inicio), turnos = [];
   let left = nPartidos, s = desdeTurno || 0, guard = 0;
   while(left > 0 && guard++ < 500){
-    const t = ini + s*dur;
+    const t = ini + s*dur + (cfg.desfase || []).reduce((a,d) => a + (s >= d[0] ? d[1] : 0), 0);   // desfase: [[turno, minutos]] pausa extra desde ese turno
     const courts = cfg.canchas.map((c,i) => toMin(c.desde) <= t ? i : -1).filter(i => i >= 0);
     if(courts.length){ const use = courts.slice(0, Math.min(left, courts.length)); turnos.push({ s, t, courts:use }); left -= use.length; }
     s++;
