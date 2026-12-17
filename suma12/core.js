@@ -19,9 +19,9 @@ const ROOT = "suma12parejas" + (TID ? "-" + TID : "");
 const NOMBRES_INICIALES = [
   "Arturo / Suárez","Andrade / Leonardo Andrade","JP / Sebastián 🐒","AA / CC","Sacer / Jean Felipe",
   "Melo / Parodi","Samir / Sanse","Sergio M. / Juan M.","Hela / Petri","Paola / Sabogal",
-  "Nieto / S. Correa","José L. / Mati","Toy / Jhony"
+  "Nieto / S. Correa","José L. / Mati","Toy / Jhony","Mono / Pinilla"
 ];
-const GTAM = { A:3, B:3, C:3, D:4 };
+const GTAM = { A:3, B:3, C:4, D:4 };
 const LETRAS = Object.keys(GTAM);
 const RESTR_INICIALES = {
   3:  { tipo:"temprano" },                  // JP / Sebastián: primeros turnos, desde las 4:00 PM
@@ -488,7 +488,7 @@ function tablaRank(list, directos, titulo, sub){
 function vClasificacion(){
   if(!Object.keys(S.grupos).length) return `<div class="block"><p class="status">El sorteo aún no se ha realizado.</p></div>`;
   const f = rankingNorm(0), s = rankingNorm(1), todos = gruposTerminados();
-  let html = `<div class="block" style="padding:10px 14px"><details><summary><b>¿Cómo se ordenan?</b>${todos ? "" : ` <span class="status" style="margin:0">· provisional</span>`}</summary><div class="status" style="margin-top:6px">Clasifican los 2 primeros de cada grupo (8 parejas). Como el Grupo D tiene un partido más, los primeros se comparan por partido jugado: puntos, diferencia de games y games a favor. Lo mismo con los segundos. Los 4 primeros son las siembras 1 a 4 y los 4 segundos las siembras 5 a 8.${todos ? "" : " La tabla es provisional hasta que terminen todos los grupos."}</div></details></div>`;
+  let html = `<div class="block" style="padding:10px 14px"><details><summary><b>¿Cómo se ordenan?</b>${todos ? "" : ` <span class="status" style="margin:0">· provisional</span>`}</summary><div class="status" style="margin-top:6px">Clasifican los 2 primeros de cada grupo (8 parejas). Como los Grupos C y D tienen un partido más, los primeros se comparan por partido jugado: puntos, diferencia de games y games a favor. Lo mismo con los segundos. Los 4 primeros son las siembras 1 a 4 y los 4 segundos las siembras 5 a 8.${todos ? "" : " La tabla es provisional hasta que terminen todos los grupos."}</div></details></div>`;
   html += tablaRank(f, 4, "Primeros de grupo", "Siembras 1 a 4 de los cuartos de final.");
   html += tablaRank(s, 0, "Segundos de grupo", "Siembras 5 a 8 de los cuartos de final.");
   if(todos && f.length === 4 && s.length === 4){
@@ -526,7 +526,7 @@ function vElim(){
   const cp = campeones(), confl = conflictos();
   let html = "";
   if(cp.campeon != null) html += `<div class="crown"><div class="big">🏆</div><div><div class="status" style="color:#cfd6ee;margin:0">Campeones</div><div class="who">${esc(nom(cp.campeon))}</div>${cp.sub != null ? `<div style="color:#cfd6ee;font-size:14px;margin-top:2px">🥈 Finalistas: <b>${esc(nom(cp.sub))}</b></div>` : ""}</div></div>`;
-  if(!gruposTerminados()) html += `<div class="block"><p class="status" style="margin:0">La eliminatoria se arma sola cuando terminan los 15 partidos de grupos. Los cruces se actualizan con cada resultado.</p></div>`;
+  if(!gruposTerminados()) html += `<div class="block"><p class="status" style="margin:0">La eliminatoria se arma sola cuando terminan los 18 partidos de grupos. Los cruces se actualizan con cada resultado.</p></div>`;
   html += `<div class="block premios"><b>🏆 Premios</b><div class="status" style="margin:2px 0 0">Campeones <b>${PREMIOS.campeones}</b> · Finalistas <b>${PREMIOS.finalistas}</b></div></div>`;
   html += bracketKO(confl);
   if(UI.mode === "admin"){
